@@ -198,6 +198,68 @@ return {
     end,
   },
 
+  -- quick navigation between marked files
+  {
+    "ThePrimeagen/harpoon",
+    branch = "harpoon2",
+    dependencies = { "nvim-lua/plenary.nvim" },
+    keys = function()
+      -- stylua: ignore
+      local keys = {
+        { "<leader>H", function() require("harpoon"):list():add() end, desc = "Harpoon File" },
+        { "<leader>h", function() local harpoon = require("harpoon") harpoon.ui:toggle_quick_menu(harpoon:list()) end, desc = "Harpoon Quick Menu" },
+        { "H", function() require("harpoon"):list():prev() end, desc = "Harpoon Prev" },
+        { "L", function() require("harpoon"):list():next() end, desc = "Harpoon Next" },
+      }
+      for i = 1, 9 do
+        table.insert(keys, {
+          "<leader>" .. i,
+          function()
+            require("harpoon"):list():select(i)
+          end,
+          desc = "Harpoon to File " .. i,
+        })
+      end
+      return keys
+    end,
+    opts = {
+      menu = {
+        width = vim.api.nvim_win_get_width(0) - 4,
+      },
+      settings = {
+        save_on_toggle = true,
+      },
+    },
+    config = function(_, opts)
+      local harpoon = require("harpoon")
+      local harpoon_extensions = require("harpoon.extensions")
+
+      -- stylua: ignore
+      local ui_keymaps = {
+        { "n", "<C-v>", function() harpoon.ui:select_menu_item({ vsplit = true }) end },
+        { "n", "<C-x>", function() harpoon.ui:select_menu_item({ split = true }) end },
+        { "n", "<C-t>", function() harpoon.ui:select_menu_item({ tabedit = true }) end },
+      }
+      local extensions = {
+        {
+          UI_CREATE = function(cx)
+            for _, keymap in ipairs(ui_keymaps) do
+              local mode, lhs, rhs = unpack(keymap)
+              vim.keymap.set(mode, lhs, rhs, { buffer = cx.bufnr })
+            end
+          end,
+        },
+        harpoon_extensions.builtins.highlight_current_file(),
+        harpoon_extensions.builtins.navigate_with_number(),
+      }
+
+      harpoon:setup(opts)
+      for _, extension in ipairs(extensions) do
+        harpoon:extend(extension)
+      end
+    end,
+  },
+
   -- which-key helps you remember key bindings by showing a popup
   -- with the active keybindings of the command you started typing.
   {
